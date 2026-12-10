@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { addFirstVehicle } from './firstVehicle'
 
 const AuthContext = createContext(null)
 
@@ -21,7 +22,13 @@ export function AuthProvider({ children }) {
       loadProfile(data.session?.user.id)
     })
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // A "reset password" email link signs the person in; send them to the page
+      // where they choose the new password (in case the link opened another page).
+      if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== '/reset-password') {
+        window.location.replace('/reset-password')
+        return
+      }
       setSession(newSession)
       // Don't await Supabase calls inside this callback (it can deadlock); defer instead.
       setTimeout(() => loadProfile(newSession?.user.id), 0)
@@ -31,11 +38,18 @@ export function AuthProvider({ children }) {
 
   const userId = session?.user.id ?? null
   const profileReady = !userId || loaded.userId === userId
+  const currentProfile = userId && loaded.userId === userId ? loaded.profile : null
+
+  // Transporters give their vehicle at sign-up. It can only be saved once they are
+  // signed in (and their profile exists), so do it the first time that happens.
+  useEffect(() => {
+    if (currentProfile?.role === 'transporter') addFirstVehicle(session.user)
+  }, [currentProfile, session])
 
   const value = {
     session,
     user: session?.user ?? null,
-    profile: userId && loaded.userId === userId ? loaded.profile : null,
+    profile: currentProfile,
     loading: session === undefined || !profileReady,
     refreshProfile: () => loadProfile(userId),
     signOut: () => supabase.auth.signOut(),

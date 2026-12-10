@@ -9,6 +9,13 @@ export const PILOT_AREAS = [
 
 export const UNITS = ['crates', 'bags', 'kg', 'tonnes']
 
+// Quick-pick buttons on the New request form. Farmers can still type anything.
+// Each one has a photo (see src/lib/produceMatch.js).
+export const COMMON_PRODUCE = [
+  'Tomatoes', 'Maize', 'Yam', 'Cassava', 'Plantain', 'Onions', 'Pepper',
+  'Pineapple', 'Okra', 'Garden eggs', 'Oranges', 'Groundnuts', 'Rice', 'Cocoa',
+]
+
 export const VEHICLE_TYPES = ['Pickup truck', 'Kia / mini truck', 'Tipper truck', 'Motor king (tricycle)', 'Other']
 
 // Shown when a user needs help with a problem the app can't fix

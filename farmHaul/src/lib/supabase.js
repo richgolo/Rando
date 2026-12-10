@@ -12,4 +12,28 @@ const key =
 
 export const isConfigured = Boolean(url && key)
 
-export const supabase = isConfigured ? createClient(url, key) : null
+// "Remember me" on the sign-in page. Ticked (the default): the session is kept in
+// localStorage and survives closing the browser. Unticked: it goes in
+// sessionStorage and ends when the tab is closed.
+const REMEMBER_KEY = 'farmhaul-remember-me'
+
+export function setRememberMe(on) {
+  try { localStorage.setItem(REMEMBER_KEY, on ? '1' : '0') } catch { /* storage blocked */ }
+}
+
+const sessionStore = {
+  getItem: (k) => localStorage.getItem(k) ?? sessionStorage.getItem(k),
+  setItem: (k, v) => {
+    const remember = localStorage.getItem(REMEMBER_KEY) !== '0'
+    ;(remember ? localStorage : sessionStorage).setItem(k, v)
+    ;(remember ? sessionStorage : localStorage).removeItem(k)
+  },
+  removeItem: (k) => {
+    localStorage.removeItem(k)
+    sessionStorage.removeItem(k)
+  },
+}
+
+export const supabase = isConfigured
+  ? createClient(url, key, { auth: { storage: typeof window === 'undefined' ? undefined : sessionStore } })
+  : null

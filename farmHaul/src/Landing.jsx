@@ -20,8 +20,8 @@ export default function Landing() {
             FarmHaul connects farmers with local transporters. Post a load, get prices from drivers nearby, and follow it all the way to market.
           </p>
           <div className="landing-ctas">
-            <Link className="btn btn-primary" to="/signup?role=farmer">I’m a farmer</Link>
-            <Link className="btn" to="/signup?role=transporter">I’m a transporter</Link>
+            <Link className="btn btn-primary" to="/signup/farmer">I’m a farmer</Link>
+            <Link className="btn" to="/signup/transporter">I’m a transporter</Link>
           </div>
           <p className="muted small">Already have an account? <Link to="/signin">Sign in</Link></p>
         </div>
@@ -50,7 +50,7 @@ export default function Landing() {
             <li><Icon name="check" size={16} /> Compare several prices before you choose</li>
             <li><Icon name="check" size={16} /> Your phone number stays private until you accept</li>
           </ul>
-          <Link className="btn btn-primary" to="/signup?role=farmer">Post a load</Link>
+          <Link className="btn btn-primary" to="/signup/farmer">Post a load</Link>
         </div>
         <div className="card audience">
           <span className="vehicle-icon"><Icon name="truck" size={22} /></span>
@@ -60,7 +60,7 @@ export default function Landing() {
             <li><Icon name="check" size={16} /> Set your own price for each trip</li>
             <li><Icon name="check" size={16} /> Fill empty space on trips you already make</li>
           </ul>
-          <Link className="btn" to="/signup?role=transporter">Find loads</Link>
+          <Link className="btn" to="/signup/transporter">Find loads</Link>
         </div>
       </section>
 

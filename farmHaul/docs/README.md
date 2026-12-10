@@ -15,6 +15,8 @@ Read them in order. Each step builds on the previous one.
 | 7 | [Job tracking](07-job-tracking.md) | Picked up → delivered → confirmed, history, cancel, support |
 | 8 | [Testing](08-testing.md) | Automated security tests and the manual checklist |
 | 9 | [Deploy and demo](09-deploy-and-demo.md) | Putting it online, the Ama/Kojo demo script, limitations |
+| 10 | [SMS alerts](10-sms-alerts.md) | Texting farmers about offers and drivers about acceptance |
+| 11 | [Sign in and sign up](11-sign-in-and-sign-up.md) | Farmer and transporter registration, phone sign-in, password reset |
 
 ## The whole app in one paragraph
 
@@ -22,4 +24,4 @@ A farmer posts a load (what, how much, from where to where, which day). Transpor
 
 ## The one-sentence architecture
 
-**React web app → Supabase (sign-in + Postgres database with row-level security + 3 small database functions).** There is no separate backend server; the rules live in the database itself.
+**React web app → Supabase (sign-in + Postgres database with row-level security + 3 small database functions) + one Edge Function that sends SMS alerts.** There is no separate backend server; the rules live in the database itself.

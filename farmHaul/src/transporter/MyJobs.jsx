@@ -5,6 +5,7 @@ import { unwrap, useData } from '../lib/useData'
 import { formatGhs, one } from '../lib/format'
 import { Empty, ErrorBox, Loading, OfferBadge, StatusBadge } from '../components/ui'
 import RequestRow from '../components/RequestRow'
+import { PageHeader } from '../components/Dashboard'
 
 const FINISHED = ['CONFIRMED', 'CANCELLED']
 
@@ -35,12 +36,12 @@ export default function MyJobs() {
 
   return (
     <>
-      <h1>My offers & jobs</h1>
+      <PageHeader title="My Deliveries" subtitle="Jobs you are carrying, offers waiting for a farmer, and past trips." />
       <ErrorBox error={error} onRetry={reload} />
       {offers.length === 0 && (
         <Empty title="Nothing here yet" icon="briefcase">
           <p className="muted">Find an open load and send an offer.</p>
-          <Link className="btn btn-primary" to="/transporter">Find loads</Link>
+          <Link className="btn btn-accent" to="/transporter/loads">Browse Available Jobs</Link>
         </Empty>
       )}
 

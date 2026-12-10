@@ -10,7 +10,8 @@
 `vercel.json` and `public/_redirects` make sure refreshing a page like `/jobs/123` works instead of showing a 404.
 
 ## Before demo day
-- [ ] Run `yarn test:db` → 60 passed
+- [ ] Run `yarn test` → 68 database tests and 8 SMS tests pass
+- [ ] SMS alerts set up ([Step 10](10-sms-alerts.md)); if there's no SMS credit, leave `SMS_PROVIDER` on `log`
 - [ ] Run the manual checklist in [Step 8](08-testing.md) on the **live URL**
 - [ ] Create the two demo accounts in advance (below), each with a vehicle/profile ready
 - [ ] Record a **backup video** of the full flow, in case the internet fails
@@ -32,17 +33,18 @@ Two browser windows side by side: **left = Ama (farmer)**, **right = Kojo (trans
 7. **Ama: Confirm I received it.** Show the **History**: every step, who did it, when.
 8. **Refresh both windows**: still Confirmed. "Everything is saved in the database, not just on screen."
 
-**Bonus (if a judge asks about security):** run `yarn test:db` in a terminal and show 60 passing tests.
+**Bonus (if a judge asks about security):** run `yarn test:db` in a terminal and show 68 passing tests.
 
 ## Limitations (be upfront)
-- Matching and status tracking only. **No payment, GPS, SMS or WhatsApp.** We don't fake these.
+- Matching, status tracking and SMS alerts. **No payment, GPS or WhatsApp messages** (WhatsApp is chat links only). We don't fake these.
 - Pilot areas, units and the cancellation rule are **placeholders until confirmed by research**.
 - One role per account; one transporter and one load per job.
 - Updates arrive by checking every 15 seconds, not instantly.
 - Needs a smartphone with data and an email address to sign up.
 
 ## Roadmap
-**Next:** SMS/WhatsApp notifications for new offers and acceptance · phone-number sign-in · filters by date and produce · offer expiry.
+**Done:** SMS alerts for new offers, acceptance and cancellation ([Step 10](10-sms-alerts.md)).
+**Next:** phone-number sign-in (also confirms numbers are right for texts) · filters by date and produce · offer expiry.
 **Later:** ratings and trust signals · in-app payment · GPS tracking · split loads.
 **Future AI (only once there's real, consented job history):** suggest a suitable transporter from capacity, area, availability and past jobs, compared against a simple rules-based match before claiming it's better. Route optimisation once routes are reliably recorded. *These are future opportunities, not current features.*
 
@@ -52,4 +54,4 @@ Two browser windows side by side: **left = Ama (farmer)**, **right = Kojo (trans
 | Working product | 30% | Live URL + the Ama/Kojo demo end to end |
 | Problem understanding | 15% | Interview evidence, current WhatsApp/phone process, what changed after research |
 | Product thinking | 15% | Tight scope (must-haves only), privacy of phone numbers, Delivered vs Confirmed, honest limitations |
-| Technical understanding | 15% | RLS (Step 2), atomic accept (Step 6), 60 security tests (Step 8) |
+| Technical understanding | 15% | RLS (Step 2), atomic accept (Step 6), 68 security tests (Step 8) |

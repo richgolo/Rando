@@ -8,6 +8,7 @@ import { formatDateTime, formatGhs, whatsappLink } from '../lib/format'
 import { ErrorBox, Field, Loading, StatusBadge } from '../components/ui'
 import Icon from '../components/Icon'
 import RequestSummary from '../components/RequestSummary'
+import RouteMap from '../components/RouteMap'
 
 const STEPS = ['ASSIGNED', 'PICKED_UP', 'DELIVERED', 'CONFIRMED']
 
@@ -55,7 +56,7 @@ export default function JobDetail() {
   if (!data) {
     return (
       <>
-        <Link className="back-link" to="/"><Icon name="back" size={16} /> Home</Link>
+        <Link className="back-link" to="/"><Icon name="back" size={16} /> Dashboard</Link>
         <ErrorBox error={error} onRetry={reload} />
       </>
     )
@@ -91,8 +92,8 @@ export default function JobDetail() {
 
   return (
     <>
-      <Link className="back-link" to={isFarmer ? `/farmer/requests/${request.id}` : '/transporter/jobs'}>
-        <Icon name="back" size={16} /> Back
+      <Link className="back-link" to={isFarmer ? '/farmer/deliveries' : '/transporter/jobs'}>
+        <Icon name="back" size={16} /> My deliveries
       </Link>
       <div className="page-head">
         <h1>Delivery job</h1>
@@ -168,6 +169,13 @@ export default function JobDetail() {
         <p className="eyebrow">The load</p>
         <RequestSummary request={request} showLandmarks />
       </div>
+
+      {!['CONFIRMED', 'CANCELLED'].includes(job.status) && (
+        <section className="card map-card">
+          <h2 className="card-heading">Route</h2>
+          <RouteMap from={request.pickup_area} to={request.destination_area} />
+        </section>
+      )}
 
       <details className="card history">
         <summary>

@@ -32,7 +32,7 @@ Cancelling (`cancel_request`): OPEN → farmer only. ASSIGNED → farmer or driv
 ## How to explain it
 - "**Delivered** means the driver says it arrived. **Confirmed** means the farmer agrees. We kept these separate on purpose, so a driver can't close a job on their own."
 - "Every change is logged with who and when. If there's a dispute, the history shows exactly what happened."
-- "We don't do GPS tracking, payments or WhatsApp yet. We say that openly; those are on the roadmap, not faked."
+- "We don't do GPS tracking or payments yet, and WhatsApp is only chat links. We say that openly; those are on the roadmap, not faked. If an assigned job is cancelled, the other person gets a text (Step 10)."
 
 ## Questions judges might ask
 - **What if the driver never marks delivered?** The farmer can see it's stuck at Picked up and call the driver (phone is shown) or support. Automatic reminders are a future improvement.

@@ -1,85 +1,104 @@
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { unwrap, useData } from '../lib/useData'
-import { Empty, ErrorBox, Loading, StatusBadge } from '../components/ui'
-import RequestRow from '../components/RequestRow'
-import Welcome from '../components/Welcome'
+import { useAuth } from '../auth/AuthProvider'
+import { useData } from '../lib/useData'
+import { ErrorBox, Loading } from '../components/ui'
+import { Hero, MiniStat, Panel } from '../components/Dashboard'
+import Icon from '../components/Icon'
+import heroImage from '../assets/hero-farmer.jpg'
+import { farmerStats, loadMyRequests, stageOf } from './farmerData'
+import { DeliveryCard, ProduceCard, RequestCard } from './FarmerCards'
 
-const FINISHED = ['CONFIRMED', 'CANCELLED']
-const ON_THE_WAY = ['ASSIGNED', 'PICKED_UP', 'DELIVERED']
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
 
 export default function FarmerHome() {
-  // Row-level security means this only ever returns the signed-in farmer's own requests.
-  const { data, error, loading, reload } = useData(
-    async () =>
-      unwrap(
-        await supabase
-          .from('requests')
-          .select('*, offers!offers_request_id_fkey(status)')
-          .order('created_at', { ascending: false }),
-      ),
-    [],
-    { poll: true },
-  )
+  const { profile } = useAuth()
+  const { data, error, loading, reload } = useData(loadMyRequests, [], { poll: true })
+  const firstName = profile.full_name.split(/\s+/)[0]
 
-  if (loading) return <Loading />
   const requests = data ?? []
-  const active = requests.filter((r) => !FINISHED.includes(r.status))
-  const finished = requests.filter((r) => FINISHED.includes(r.status))
-  const count = (statuses) => requests.filter((r) => statuses.includes(r.status)).length
+  const stats = farmerStats(requests)
+  const waiting = requests.filter((r) => stageOf(r) === 'waiting')
+  const moving = requests.filter((r) => stageOf(r) === 'moving')
+  const dash = (n) => (loading ? '–' : n)
 
-  const row = (r) => {
-    const activeOffers = r.offers.filter((o) => o.status === 'ACTIVE').length
-    const side =
-      r.status === 'OPEN' ? (
-        <span className={activeOffers ? 'pill pill-strong' : 'pill'}>
-          {activeOffers ? `${activeOffers} ${activeOffers === 1 ? 'offer' : 'offers'}` : 'No offers yet'}
-        </span>
-      ) : (
-        <StatusBadge status={r.status} />
-      )
-    return (
-      <li key={r.id}>
-        <RequestRow request={r} to={`/farmer/requests/${r.id}`} side={side} />
-      </li>
-    )
-  }
+  const actions = [
+    { to: '/farmer/new', icon: 'plusCircle', title: 'Post New Produce', text: 'Drivers send you prices', primary: true },
+    { to: '/farmer/offers', icon: 'users', title: 'Compare Offers', text: stats.offers ? `${stats.offers} waiting for you` : 'Choose the best price', badge: stats.offers },
+    { to: '/farmer/produce', icon: 'package', title: 'View My Listings', text: 'Everything you have posted' },
+    { to: '/farmer/deliveries', icon: 'truck', title: 'Track Deliveries', text: stats.ongoing ? `${stats.ongoing} on the way now` : 'Follow loads to market' },
+  ]
 
   return (
-    <>
-      <Welcome
-        subtitle="Post a load and compare prices from transporters near you."
-        action={<Link className="btn btn-primary" to="/farmer/new">+ New request</Link>}
-        stats={[
-          { label: 'Waiting for offers', value: count(['OPEN']) },
-          { label: 'On the way', value: count(ON_THE_WAY), tone: 'brown' },
-          { label: 'Delivered', value: count(['CONFIRMED']), tone: 'green' },
-        ]}
+    <div className="dashboard farmer-dash">
+      <Hero
+        title={<>{greeting()}, <span className="nowrap">{firstName}</span></>}
+        text="Manage your produce and deliveries all in one place."
+        image={heroImage}
+        cta="Post New Produce"
+        ctaTo="/farmer/new"
       />
+
       <ErrorBox error={error} onRetry={reload} />
 
-      {requests.length === 0 && (
-        <Empty title="No transport requests yet">
-          <p className="muted">Post your first load and transporters in your area can send you offers.</p>
-          <Link className="btn btn-primary" to="/farmer/new">Post a request</Link>
-        </Empty>
+      <div className="mini-stats">
+        <MiniStat icon="list" label="Active Requests" value={dash(stats.activeRequests)} to="/farmer/requests" />
+        <MiniStat icon="users" label="Available Offers" value={dash(stats.offers)} to="/farmer/offers" accent={stats.offers > 0} />
+        <MiniStat icon="truck" label="Ongoing Deliveries" value={dash(stats.ongoing)} to="/farmer/deliveries" />
+        <MiniStat icon="check" label="Completed Deliveries" value={dash(stats.completed)} to="/farmer/history" />
+      </div>
+
+      <nav className="quick-actions" aria-label="Quick actions">
+        {actions.map((a) => (
+          <Link key={a.to} to={a.to} className={`quick-action ${a.primary ? 'is-primary' : ''}`}>
+            <span className="quick-action-icon"><Icon name={a.icon} size={22} /></span>
+            <span className="quick-action-text">
+              <strong>{a.title}</strong>
+              <span>{a.text}</span>
+            </span>
+            {a.badge > 0 && <span className="quick-action-badge">{a.badge}</span>}
+            <Icon name="chevron" size={18} className="quick-action-go" />
+          </Link>
+        ))}
+      </nav>
+
+      {loading && <Loading />}
+
+      {!loading && requests.length === 0 && (
+        <section className="farmer-empty">
+          <div>
+            <h2>Post your first load</h2>
+            <p>Tell drivers what you are sending and where. Drivers nearby will send you their price, and you choose the one that suits you.</p>
+            <Link className="btn btn-accent" to="/farmer/new"><Icon name="plus" size={18} /> Post New Produce</Link>
+          </div>
+        </section>
       )}
 
       {requests.length > 0 && (
-        <section>
-          <h2>Active ({active.length})</h2>
-          {active.length === 0
-            ? <p className="muted section-empty">Nothing in progress. Post a new request when you have a load ready.</p>
-            : <ul className="card-list">{active.map(row)}</ul>}
-        </section>
+        <Panel title="My Produce" viewAllTo="/farmer/produce">
+          <div className="produce-grid">
+            {requests.slice(0, 4).map((r) => <ProduceCard key={r.id} request={r} />)}
+          </div>
+        </Panel>
       )}
 
-      {finished.length > 0 && (
-        <section className="section-quiet">
-          <h2>Completed ({finished.length})</h2>
-          <ul className="card-list">{finished.map(row)}</ul>
-        </section>
+      {waiting.length > 0 && (
+        <Panel title="Transport Requests" viewAllTo="/farmer/requests">
+          <ul className="job-list">
+            {waiting.slice(0, 3).map((r) => <li key={r.id}><RequestCard request={r} /></li>)}
+          </ul>
+        </Panel>
       )}
-    </>
+
+      {moving.length > 0 && (
+        <Panel title="Ongoing Deliveries" viewAllTo="/farmer/deliveries">
+          <div className="delivery-grid">
+            {moving.slice(0, 4).map((r) => <DeliveryCard key={r.id} request={r} />)}
+          </div>
+        </Panel>
+      )}
+    </div>
   )
 }

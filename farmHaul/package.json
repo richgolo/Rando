@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:db": "node supabase/tests/security.test.mjs"
+    "test:db": "node supabase/tests/security.test.mjs",
+    "test:sms": "node --test supabase/tests/sms.test.mjs",
+    "test": "yarn test:db && yarn test:sms"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

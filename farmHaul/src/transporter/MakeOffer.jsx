@@ -3,10 +3,14 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { unwrap, useData } from '../lib/useData'
-import { formatGhs, one } from '../lib/format'
-import { Empty, ErrorBox, Field, Loading, OfferBadge, StatusBadge } from '../components/ui'
+import { formatGhs, formatQty, one, timeAgo } from '../lib/format'
+import { producePhoto } from '../lib/produce'
+import { distanceKm, formatKm } from '../lib/towns'
+import { ErrorBox, Field, Loading, OfferBadge, StatusBadge } from '../components/ui'
 import Icon from '../components/Icon'
 import RequestSummary from '../components/RequestSummary'
+import RouteMap from '../components/RouteMap'
+import VehiclePrompt from './VehiclePrompt'
 
 export default function MakeOffer() {
   const { id } = useParams()
@@ -34,7 +38,7 @@ export default function MakeOffer() {
   if (!data) {
     return (
       <>
-        <Link className="back-link" to="/transporter"><Icon name="back" size={16} /> Open loads</Link>
+        <Link className="back-link" to="/transporter/loads"><Icon name="back" size={16} /> Available jobs</Link>
         <ErrorBox error="This request is not available. It may have been taken by another transporter or cancelled." />
       </>
     )
@@ -44,46 +48,66 @@ export default function MakeOffer() {
   const live = offers.find((o) => o.status === 'ACTIVE' || o.status === 'ACCEPTED')
   const latest = offers[0]
 
+  const km = formatKm(distanceKm(request.pickup_area, request.destination_area))
+
   return (
-    <>
-      <Link className="back-link" to="/transporter"><Icon name="back" size={16} /> Open loads</Link>
-      <div className="card">
-        <div className="card-top"><StatusBadge status={request.status} /></div>
-        <RequestSummary request={request} showLandmarks />
-        <p className="muted small">The farmer’s phone number is shared once they accept your offer.</p>
-      </div>
+    <div className="job-page">
+      <Link className="back-link" to="/transporter/loads"><Icon name="back" size={16} /> Available jobs</Link>
+
+      <header className="job-page-head">
+        <img src={producePhoto(request.produce)} alt="" className="job-page-photo" />
+        <div className="job-page-title">
+          <StatusBadge status={request.status} />
+          <h1>{request.produce}</h1>
+          <p>{formatQty(request.quantity, request.unit)} · Posted {timeAgo(request.created_at)}{km && <> · {km} trip</>}</p>
+        </div>
+      </header>
+
       <ErrorBox error={error} onRetry={reload} />
 
-      {live?.status === 'ACCEPTED' && one(live.job) && (
-        <div className="card highlight">
-          <p><strong>Your offer of {formatGhs(live.price_ghs)} was accepted.</strong></p>
-          <Link className="btn btn-primary" to={`/jobs/${one(live.job).id}`}>Open the job</Link>
+      <div className="job-page-grid">
+        <div className="job-page-details">
+          <section className="card">
+            <h2 className="card-heading">Load and route</h2>
+            <RequestSummary request={request} showLandmarks />
+            <p className="muted small">The farmer’s phone number is shared once they accept your offer.</p>
+          </section>
+          <section className="card map-card">
+            <h2 className="card-heading">Map</h2>
+            <RouteMap from={request.pickup_area} to={request.destination_area} />
+          </section>
         </div>
-      )}
 
-      {!live && latest && request.status !== 'OPEN' && (
-        <div className="card">
-          <p>Your offer: {formatGhs(latest.price_ghs)} <OfferBadge status={latest.status} /></p>
+        <div className="job-page-action">
+          {live?.status === 'ACCEPTED' && one(live.job) && (
+            <div className="card highlight">
+              <p><strong>Your offer of {formatGhs(live.price_ghs)} was accepted.</strong></p>
+              <Link className="btn btn-primary" to={`/jobs/${one(live.job).id}`}>Open the job</Link>
+            </div>
+          )}
+
+          {!live && latest && request.status !== 'OPEN' && (
+            <div className="card">
+              <p>Your offer: {formatGhs(latest.price_ghs)} <OfferBadge status={latest.status} /></p>
+            </div>
+          )}
+
+          {request.status === 'OPEN' && (
+            vehicles.length === 0 ? (
+              <VehiclePrompt compact />
+            ) : (
+              <OfferForm
+                key={live?.id ?? 'new'}
+                request={request}
+                vehicles={vehicles}
+                existing={live?.status === 'ACTIVE' ? live : null}
+                onSaved={reload}
+              />
+            )
+          )}
         </div>
-      )}
-
-      {request.status === 'OPEN' && (
-        vehicles.length === 0 ? (
-          <Empty title="Add a vehicle first" icon="truck">
-            <p className="muted">Farmers need to know what you drive and how much it carries.</p>
-            <Link className="btn btn-primary" to="/transporter/vehicles">Add vehicle</Link>
-          </Empty>
-        ) : (
-          <OfferForm
-            key={live?.id ?? 'new'}
-            request={request}
-            vehicles={vehicles}
-            existing={live?.status === 'ACTIVE' ? live : null}
-            onSaved={reload}
-          />
-        )
-      )}
-    </>
+      </div>
+    </div>
   )
 }
 
@@ -136,7 +160,7 @@ function OfferForm({ request, vehicles, existing, onSaved }) {
     <form className="form card" onSubmit={submit} noValidate>
       <h2>{existing ? 'Your offer' : 'Make an offer'}</h2>
       {existing && <p><OfferBadge status="ACTIVE" /> You can change or withdraw it until the farmer chooses.</p>}
-      <Field label="Your price (GHS)" error={fieldError}>
+      <Field label="Your price (GH₵)" error={fieldError}>
         <input type="number" inputMode="decimal" min="0" step="0.01" value={form.price_ghs} onChange={set('price_ghs')} />
       </Field>
       <Field label="Vehicle" hint={tooSmall ? `Heads up: this vehicle carries ${Number(vehicle.capacity_amount)} ${vehicle.capacity_unit}, the load is ${Number(request.quantity)}.` : null}>

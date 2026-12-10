@@ -5,10 +5,11 @@ File: [supabase/tests/security.test.mjs](../supabase/tests/security.test.mjs). R
 ```bash
 yarn test:db
 ```
-It loads our **real** migration file into **PGlite** (a full Postgres that runs inside Node, no internet or Supabase needed), creates four test users (Ama and Esi as farmers, Kojo and Yaw as transporters), then tries **60 things**, both allowed and forbidden. Expected output ends with:
+It loads our **real** migration file into **PGlite** (a full Postgres that runs inside Node, no internet or Supabase needed), creates four test users (Ama and Esi as farmers, Kojo and Yaw as transporters), then tries **68 things**, both allowed and forbidden. Expected output ends with:
 ```
-60 passed, 0 failed
+68 passed, 0 failed
 ```
+The SMS sender has its own tests (`yarn test:sms`, 8 tests with a fake network). `yarn test` runs both.
 
 What it checks (matches the design doc's "functional acceptance tests"):
 | Design doc requirement | Tests |
@@ -23,6 +24,7 @@ What it checks (matches the design doc's "functional acceptance tests"):
 | Unauthorized transitions show errors | direct writes to `jobs`/`status` are "permission denied" |
 | Privacy | transporter can't see farmer's phone until accepted; losing transporter never can |
 | Signed-out visitors | see nothing |
+| SMS alerts (Step 10) | the right person gets each alert; re-offering doesn't text again; the app can't read or add alerts |
 
 **Real bug this caught:** the first version wouldn't let a transporter add a vehicle. The "who can see this vehicle" rule couldn't see the row being inserted. We fixed the policy and the test now passes. *(A good story for the presentation: tests found something we would have hit in the demo.)*
 
@@ -47,5 +49,5 @@ Use two browsers (or one normal + one private window): one as farmer, one as tra
 Give real farmers/transporters the link with **no instructions**. Write down: did they finish, where did they get stuck, what did you change afterwards. Track: requests posted, requests that got an offer, offers accepted, jobs completed. **Collect these numbers; don't promise them.**
 
 ## How to explain it
-- "We didn't just click around. We wrote 60 automated tests that attack our own database: drivers editing each other's prices, double-accepting, skipping steps. All of them are blocked."
+- "We didn't just click around. We wrote 68 automated tests that attack our own database: drivers editing each other's prices, double-accepting, skipping steps. All of them are blocked."
 - "The tests run against the exact same SQL file we deploy, so what we test is what's live."

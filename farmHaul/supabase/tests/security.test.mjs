@@ -6,12 +6,13 @@
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 
-const migration = readFileSync(new URL('../migrations/20261026000000_farmhaul_schema.sql', import.meta.url), 'utf8')
+const migrations = ['20261026000000_farmhaul_schema.sql', '20261105000000_sms_alerts.sql', '20261210000000_phone_sign_in.sql']
+  .map(f => readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'))
 const db = new PGlite()
 
 // Minimal stand-ins for what Supabase provides
 await db.exec(`
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as
@@ -19,7 +20,7 @@ await db.exec(`
   grant usage on schema auth to anon, authenticated;
   grant usage on schema public to anon, authenticated;
 `)
-await db.exec(migration)
+for (const m of migrations) await db.exec(m)
 
 const U = {
   ama: '00000000-0000-0000-0000-00000000000a',
@@ -146,5 +147,40 @@ await rejects('assigned cancel needs a reason', () => as(U.kojo, 'select cancel_
 await ok('transporter cancels assigned job with reason', () => as(U.kojo, `select cancel_request($1,'Truck broke down')`, [r3]))
 await ok('job is CANCELLED', () => db.query('select j.status from jobs j where request_id=$1', [r3]), r => r.rows[0].status === 'CANCELLED')
 
+console.log('SMS alerts')
+const notes = (await db.query('select recipient_id, kind, phone, message from notifications order by id')).rows
+const summary = notes.map(n => `${n.kind}->${Object.keys(U).find(k => U[k] === n.recipient_id)}`)
+await ok('exactly the expected alerts were queued', () => ({ rows: summary }), r => JSON.stringify(r.rows) === JSON.stringify([
+  'NEW_OFFER->ama',       // Kojo offers on request 1
+  'NEW_OFFER->ama',       // Yaw offers on request 1
+  'OFFER_ACCEPTED->kojo', // Ama accepts Kojo
+  'NEW_OFFER->ama',       // Kojo offers on request 3 (re-offer after withdrawing is NOT sent again)
+  'OFFER_ACCEPTED->kojo', // Ama accepts Kojo on request 3
+  'JOB_CANCELLED->ama',   // Kojo cancels, so Ama is told
+]))
+await ok('offer text names transporter, price and load', () => ({ rows: [notes[0].message] }),
+  r => /^FarmHaul: Kojo offered GHS 450\.00 /.test(r.rows[0]) && r.rows[0].includes('20 crates of Tomatoes from Techiman to Kumasi'))
+await ok('accepted text includes pickup landmark and farmer phone', () => ({ rows: [notes[2].message] }),
+  r => r.rows[0].includes('Ama accepted') && r.rows[0].includes('(Near the clinic)') && r.rows[0].includes('Farmer phone: 024 123 4567'))
+await ok('cancel text says who cancelled and why', () => ({ rows: [notes[5].message] }),
+  r => r.rows[0].includes('Kojo cancelled') && r.rows[0].includes('Reason: Truck broke down'))
+await ok('alerts are PENDING, ready to send', () => db.query(`select count(*)::int n from notifications where status <> 'PENDING'`), r => r.rows[0].n === 0)
+await rejects('farmer cannot read the alerts table', () => as(U.ama, 'select * from notifications'), /permission denied/)
+await rejects('transporter cannot add alerts', () => as(U.kojo, `insert into notifications (recipient_id, phone, kind, message, dedupe_key) values ($1,'0241234567','NEW_OFFER','spam','x')`, [U.ama]), /permission denied/)
+await rejects('app cannot call alert functions directly', () => as(U.kojo, 'select notify_new_offer()'), /permission denied|trigger functions can only be called as triggers/)
+
+console.log('Sign in with phone')
+async function byPhone(digits) {
+  await db.exec('set role service_role')
+  try { return await db.query('select user_ids_for_phone($1) id', [digits]) } finally { await db.exec('reset role') }
+}
+// Like Supabase's service role: skips row-level security.
+await db.exec('alter role service_role bypassrls; grant usage on schema public to service_role; grant select on profiles to service_role')
+await ok('server finds accounts saved as "024 123 4567"', () => byPhone('241234567'), r => r.rows.length === 4)
+await ok('unknown number finds nothing', () => byPhone('201112222'), r => r.rows.length === 0)
+await rejects('visitor cannot look up accounts by phone', () => as(null, `select user_ids_for_phone('241234567')`), /permission denied/)
+await rejects('signed-in user cannot look up accounts by phone', () => as(U.ama, `select user_ids_for_phone('241234567')`), /permission denied/)
+
+if (process.env.SHOW_SMS) notes.forEach(n => console.log(n.message.length, n.message))
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
