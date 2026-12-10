@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import Icon from './Icon'
 import logo from '../assets/logo-header.png'
@@ -55,8 +55,12 @@ export function BrandMark({ light = false }) {
 
 export default function Layout() {
   const { user, profile, loading } = useAuth()
+  const { pathname } = useLocation()
 
   if (profile) return <AppShell profile={profile} />
+
+  // The front page runs edge to edge and has its own header and footer.
+  if (pathname === '/' && !loading && !user) return <Outlet />
 
   // Visitors: front page, sign in and sign up keep the simple top bar.
   return (
