@@ -4,7 +4,7 @@ import { useData } from '../lib/useData'
 import { ErrorBox, Loading } from '../components/ui'
 import { Hero, MiniStat, Panel } from '../components/Dashboard'
 import Icon from '../components/Icon'
-import heroImage from '../assets/hero-farmer.jpg'
+import heroImage from '../assets/hero-farmer-dash.jpg'
 import { farmerStats, loadMyRequests, stageOf } from './farmerData'
 import { DeliveryCard, ProduceCard, RequestCard } from './FarmerCards'
 
@@ -39,6 +39,7 @@ export default function FarmerHome() {
         image={heroImage}
         cta="Post New Produce"
         ctaTo="/farmer/new"
+        variant="market"
       />
 
       <ErrorBox error={error} onRetry={reload} />
